@@ -28,7 +28,9 @@ app.get('/cars/:id', (req, res)=>{
     
     var id = req.params.id*1;
     var car = cars.find(el => el.id === id); 
-   
+    if (!car) {
+        return res.status(404).json({ status: "fail", message: "Car not found" });
+    }
 
     res.status(200).json({
         status: "sucess",
@@ -40,11 +42,14 @@ app.get('/cars/:id', (req, res)=>{
 // 
 
 app.post('/cars', (req, res)=>{
-        let newId = cars[cars.length-1].id*1+1;
-    // console.log(req.body);
-
-    let car = req.body;
+    let car = req.body || {};
     let plate = car.plate;
+    if (typeof plate !== 'string' || plate.trim().length < 4) {
+        return res.status(400).json({ status: "fail", message: "A valid plate is required" });
+    }
+    plate = plate.trim();
+    // start from 1 when the lot is empty instead of crashing on cars[-1]
+    let newId = cars.length ? Math.max(...cars.map(el => el.id*1)) + 1 : 1;
  
     function update(input) {
         var firstPart = input.substring(0,3);
@@ -69,9 +74,11 @@ app.post('/cars', (req, res)=>{
 app.delete('/cars/:id', (req, res)=>{
     // console.log(req.params.id);
     let id = req.params.id*1;
-    let carToDepart = cars.find(el => el.id === id);
-    
-    let index = cars.indexOf(carToDepart);
+    let index = cars.findIndex(el => el.id === id);
+    // without this check, splice(-1, 1) removed the last car for an unknown id
+    if (index === -1) {
+        return res.status(404).json({ status: "fail", message: "Car not found" });
+    }
 
     cars.splice(index, 1);
     /* 
