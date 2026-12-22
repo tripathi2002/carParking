@@ -1,13 +1,15 @@
 // Import pakage
 const express = require('express');
 const fs = require('fs');
+const path = require('path');
 
-let cars = JSON.parse(fs.readFileSync('./data/cars.json', 'utf-8'));
+const dataFile = process.env.CARS_DATA_FILE || path.join(__dirname, 'data', 'cars.json');
+let cars = JSON.parse(fs.readFileSync(dataFile, 'utf-8'));
 let app = express();
 
 
 app.use(express.json());                // add request body to callback
-app.use(express.static('./public'));    // using static folder
+app.use(express.static(path.join(__dirname, 'public')));    // using static folder
 
 app.post('/login', (req, res)=>{
     console.log(req.body)
@@ -65,7 +67,7 @@ app.post('/cars', (req, res)=>{
     cars.push(car);
     
     // fs.writeFileSync('./data/cars.json', JSON.stringify(cars), 'utf-8');
-    fs.writeFile('./data/cars.json', JSON.stringify(cars), ()=>{
+    fs.writeFile(dataFile, JSON.stringify(cars), ()=>{
         console.log('save succesfully..');
         res.status(200).send("created..");
     });
@@ -89,12 +91,16 @@ app.delete('/cars/:id', (req, res)=>{
      */
     // console.log(cars);
 
-    fs.writeFile('./data/cars.json', JSON.stringify(cars), ()=>{
+    fs.writeFile(dataFile, JSON.stringify(cars), ()=>{
         res.status(200).send("Departed successfully.......");
     });
 });
 
-let port = 3000;
-app.listen(port, ()=>{
-    console.log("Server started...");
-});
+let port = process.env.PORT || 3000;
+if (require.main === module) {
+    app.listen(port, ()=>{
+        console.log("Server started...");
+    });
+}
+
+module.exports = app;
